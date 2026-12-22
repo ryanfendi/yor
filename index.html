@@ -12,6 +12,7 @@
 @media(max-width:760px){.nav{height:64px;padding:0 17px}.wordmark{font-size:30px}.navlinks{display:none}.menu{display:inline-block}.hero{grid-template-columns:1fr}.hero-copy{padding:78px 24px 56px;min-height:430px}.hero-art{min-height:360px}.products{grid-template-columns:1fr 1fr;gap:10px}.product-visual{height:260px}.product-info{padding:13px}.product h3{font-size:16px}.product-bottom{align-items:flex-start;flex-direction:column}.affiliate{grid-template-columns:1fr}.section{padding:65px 0}.section-head{align-items:start;flex-direction:column}.footergrid{grid-template-columns:1fr 1fr}.footergrid>div:first-child{grid-column:1/-1}}
 @media(max-width:430px){.products{grid-template-columns:1fr}.product-visual{height:340px}.hero-art{min-height:310px}.footergrid{grid-template-columns:1fr 1fr}.copyright{gap:12px;flex-direction:column}}
 </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div class="announcement">YOR PRIVATE RELEASE — LIMITED QUANTITIES</div>
@@ -50,6 +51,11 @@ const products=[
 {id:'yor-006',name:'YOR Signature No. 06',type:'signature',edition:'Signature series',price:50000000,desc:'A second signature expression.'}
 ];
 const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+
+// YOR Supabase public client. Publishable key is safe for browser use with RLS enabled.
+const YOR_SUPABASE_URL = "https://njjdxxmenrmhtsmbdvfy.supabase.co";
+const YOR_SUPABASE_KEY = "sb_publishable_W3uUf17YV2YnFxCcBrLcyg_1eP8oVFn";
+const yorSupabase = window.supabase.createClient(YOR_SUPABASE_URL, YOR_SUPABASE_KEY);
 let cart=[];
 function renderProducts(filter='all'){document.getElementById('products').innerHTML=products.filter(p=>filter==='all'||p.type===filter).map((p,i)=>`<article class="product"><div class="product-visual"><span class="limited">${p.edition}</span><div class="shirt"></div></div><div class="product-info"><div class="product-meta"><span>${p.id}</span><span>YOR / 2026</span></div><h3>${p.name}</h3><div class="price">${rupiah(p.price)}</div><div class="product-bottom"><span style="font-size:10px;color:#888">${p.desc}</span><button class="add" onclick="addToBag('${p.id}')">Add to bag +</button></div></div></article>`).join('')}
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderProducts(b.dataset.filter)}));
@@ -61,6 +67,49 @@ document.getElementById('cartOpen').onclick=()=>document.getElementById('cartDra
 document.getElementById('cartClose').onclick=()=>document.getElementById('cartDrawer').classList.remove('open');
 document.getElementById('cartDrawer').addEventListener('click',e=>{if(e.target.id==='cartDrawer')e.currentTarget.classList.remove('open')});
 document.getElementById('affiliateForm').addEventListener('submit',e=>{e.preventDefault();toast('Demo only: connect the secure affiliate backend to accept applications.');});
+
+async function loadYorProducts(){
+  try {
+    const {data,error}=await yorSupabase.from('products')
+      .select('id,slug,name,description,price_idr,image_url,edition_label')
+      .eq('status','active').order('created_at',{ascending:false});
+    if(error) throw error;
+    if(Array.isArray(data) && data.length){
+      products=data.map(p=>({
+        id:p.slug || p.id, name:p.name, type:'all',
+        edition:p.edition_label || 'YOR collection',
+        price:Number(p.price_idr), desc:p.description || '',
+        image:p.image_url || ''
+      }));
+      renderProducts();
+    }
+  } catch(err) {
+    console.warn('YOR catalog fallback active:',err.message);
+  }
+}
+document.getElementById('affiliateForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=e.currentTarget.querySelector('button[type="submit"]');
+  const fullName=document.getElementById('affName').value.trim();
+  const email=document.getElementById('affEmail').value.trim();
+  const social=document.getElementById('affSocial').value.trim();
+  button.disabled=true; button.textContent='Submitting...';
+  try {
+    const {data:{user}}=await yorSupabase.auth.getUser();
+    const {error}=await yorSupabase.from('affiliate_applications').insert({
+      user_id:user?.id || null, full_name:fullName, email, social_url:social
+    });
+    if(error) throw error;
+    e.currentTarget.reset();
+    toast('Application received. YOR will review your request.');
+  } catch(err) {
+    console.error(err);
+    toast('Could not submit yet. Please try again later.');
+  } finally {
+    button.disabled=false; button.textContent='Request access';
+  }
+});
 renderProducts();
+loadYorProducts();
 </script>
 </body></html>
