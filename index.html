@@ -42,7 +42,7 @@
 <div class="drawer" id="cartDrawer"><div class="drawerpanel"><div class="drawerhead"><h2>Your bag</h2><button class="close" id="cartClose">Close</button></div><div id="cartItems" class="empty">Your bag is currently empty.</div><div id="cartSummary"></div><p class="modalnote">Checkout and payment are not connected in this prototype. Orders are not placed and payments are not collected.</p></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
-const products=[
+let products=[
 {id:'yor-001',name:'YOR Essential No. 01',type:'essential',edition:'Core collection',price:10000000,desc:'The foundational YOR silhouette.'},
 {id:'yor-002',name:'YOR Signature No. 02',type:'signature',edition:'Signature series',price:25000000,desc:'A considered statement piece.'},
 {id:'yor-003',name:'YOR Collector No. 03',type:'limited',edition:'Limited concept edition',price:100000000,desc:'A collectible design concept.'},
@@ -66,7 +66,7 @@ function removeItem(i){cart.splice(i,1);document.getElementById('cartCount').tex
 document.getElementById('cartOpen').onclick=()=>document.getElementById('cartDrawer').classList.add('open');
 document.getElementById('cartClose').onclick=()=>document.getElementById('cartDrawer').classList.remove('open');
 document.getElementById('cartDrawer').addEventListener('click',e=>{if(e.target.id==='cartDrawer')e.currentTarget.classList.remove('open')});
-document.getElementById('affiliateForm').addEventListener('submit',e=>{e.preventDefault();toast('Demo only: connect the secure affiliate backend to accept applications.');});
+
 
 async function loadYorProducts(){
   try {
