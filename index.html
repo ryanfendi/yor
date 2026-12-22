@@ -71,13 +71,13 @@ document.getElementById('cartDrawer').addEventListener('click',e=>{if(e.target.i
 async function loadYorProducts(){
   try {
     const {data,error}=await yorSupabase.from('products')
-      .select('id,slug,name,description,price_idr,image_url,edition_label')
+      .select('id,slug,name,description,price_idr,image_url,is_featured')
       .eq('status','active').order('created_at',{ascending:false});
     if(error) throw error;
     if(Array.isArray(data) && data.length){
       products=data.map(p=>({
-        id:p.slug || p.id, name:p.name, type:'all',
-        edition:p.edition_label || 'YOR collection',
+        id:p.slug || p.id, name:p.name, type:(String(p.slug||'').includes('essential')?'essential':(String(p.slug||'').includes('signature')?'signature':'limited')),
+        edition:p.is_featured ? 'Featured collection' : 'YOR collection',
         price:Number(p.price_idr), desc:p.description || '',
         image:p.image_url || ''
       }));
